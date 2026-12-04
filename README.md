@@ -8,17 +8,22 @@ so there is no fork, no patch, and no second copy of your library.
 
 ## What you get
 
-- **Bar line** — previous / play-pause / next plus the line you are actually
-  hearing. musicfox
+- **Bar line** — previous / play-pause / next / single-loop plus the line you are
+  actually hearing. With no player running the slot shows headphones instead of
+  a dead music note. musicfox
   publishes a full timed lyric over MPRIS, so the bar can scroll the current lyric
   and its translation instead of a static title. A hairline progress track sits
-  underneath.
+  underneath. The single-loop button is an indicator as well as a control: the
+  mode is read back from musicfox's own footer, so it lights up in the bar's
+  active colour whichever side changed it.
 - **Panel** — artwork, title/artist/album, seek bar, volume, the scrolling lyric
   with translations, and the next few tracks in the queue — each with its album
   cover, so the list is scannable rather than a wall of text. Transport
   (previous / play-pause / next / single-loop) sit in one row to the right of
   the artwork, with the volume slider directly beneath them — the whole control
-  surface reads as one block level with the cover.
+  surface reads as one block level with the cover. The single-loop button swaps
+  between the repeat and repeat-once glyphs and turns accent-coloured while it
+  is on, because a shared glyph in two shades was not readable at icon size.
 - **Account state** — reads your NetEase nickname from musicfox's own database, so
   you can see at a glance whether you are logged in.
 - **Keyboard-first** — arrows/hjkl move, space or enter activates, `p` cycles the
@@ -72,11 +77,14 @@ duplicate. Re-run it after editing; plugin QML hot-reloads.
 
 ## Using it
 
-The bar shows previous / play-pause / next: each is its own click target, so the
-bar's hit test routes a click to the button under the cursor. On the play button,
-left click toggles playback (and starts the player if it is not running), right
-click opens the panel, middle click skips (configurable), wheel changes volume
-(configurable). Everything is setting-driven from the bar entry in `shell.json`:
+The bar shows previous / play-pause / next / single-loop: each is its own click
+target, so the bar's hit test routes a click to the button under the cursor. On
+the play button, left click toggles playback (and starts the player if it is not
+running), right click opens the panel, middle click skips (configurable), wheel
+changes volume (configurable). The single-loop button toggles musicfox's
+单曲循环 mode and shows the state it reads back: `󰑖` muted when it is off, `󰑘`
+in the bar's active colour when it is on. Everything is setting-driven from the
+bar entry in `shell.json`:
 
 ```json
 { "id": "io.github.musicfox.control", "barMode": "Lyric", "wheelAction": "seek" }
@@ -111,9 +119,11 @@ microseconds).
 
 **`LoopStatus` and `Shuffle` are decorative.** Writing them succeeds, reading them
 back returns the new value, and playback ignores them entirely — the footer stays
-`[顺序播放]`. The real control is the `p` key, so the panel's single-loop toggle
-presses `p` and re-reads musicfox's own footer until it sees `[单曲循环]` (or has
-tried five times). The cycle is fixed and was measured on 5.1.0:
+`[顺序播放]`. The real control is the `p` key, so both single-loop toggles (bar
+and panel) press `p` and re-read musicfox's own footer until it sees `[单曲循环]`
+(or has tried five times). The footer is also polled every 1.5 s, because the
+mode can be changed inside the terminal too — that is what the bar button shows,
+not the last click. The cycle is fixed and was measured on 5.1.0:
 
 ```
 列表循环 → 顺序播放 → 单曲循环 → 列表随机 → 无限随机 → 列表循环
@@ -159,15 +169,56 @@ shows the queue and offers `Open player` to hand you the real thing.
 **Log in.** MPRIS does not expose authentication, and the panel does not want your
 cookie. It shows whether you are logged in and tells you to do it inside musicfox.
 
+## The mark
+
+Two sizes, two answers, and they disagree on purpose.
+
+**Notifications get the fusion.** musicfox draws its own logo on every desktop
+notification, and that logo is a fox with a play glyph on its chest — a third of
+the idea. `assets/musicfox-icon.svg` is a **fox wearing headphones** instead: at
+64 px the band and the cups have room, and the two ideas read as one creature.
+
+**The bar gets the headphones alone.** The idle slot is one bar glyph next to the
+workspace numbers, drawn in a single colour and smaller than anything a
+notification allows. There, the fox does not survive: the band's gap cut the ear
+tips off and left a circle with a notch, merging the band into the silhouette
+made it invisible, and the bare head — legible enough — said nothing about
+music. So the slot uses Nerd Font's headphone glyph (`󰋋`), which is exactly what
+it is: the same alphabet as every other icon on that bar.
+
+| file | where | how |
+|---|---|---|
+| `assets/musicfox-icon.svg` | notification / tray icon | colour, fox in headphones, 64 px and up |
+
+The bar shows it only while musicfox is absent: once there is a track, the slot
+owes you a play/pause state.
+
+musicfox takes the notification icon from `[main.notification] icon`, and it is
+set through the same line-in-place editor the plugin uses for `player.engine`:
+
+```bash
+python3 scripts/config.py set-notification-icon \
+  ~/.config/go-musicfox/config.toml \
+  "$PWD/assets/musicfox-icon.png"
+```
+
+The path has to be absolute — musicfox resolves a relative one against its
+working directory, which under tmux is not something to rely on. Restart the
+player (`p` in its TUI reloads nothing; quit and let the bar start it again) and
+the next track change carries the new mark. Set the value back to `logo.png` to
+return to musicfox's own.
+
 ## Files
 
 ```
 manifest.json      kinds: bar-widget + panel
 BarWidget.qml      the bar line
+TransportButton.qml  one glyph button on the bar
 Panel.qml          the popup
 Model.qml          MPRIS state, lyric, queue, stall guard
 Player.qml         tmux discovery, launch, key injection
 Lyrics.js          LRC parsing with translation split-out
+assets/            the notification mark (svg source + 512 px png)
 scripts/queue.py   reads playlist_snapshot from musicfox's bbolt file
 scripts/config.py  reads/writes one key of musicfox's TOML without losing comments
 dev/install.sh     sync + register

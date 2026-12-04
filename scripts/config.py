@@ -8,9 +8,10 @@ loses a reference document. So this script edits one line in place and leaves
 every other byte untouched.
 
 Vocabulary:
-  read <path>                     -> {"autoplay": bool, "engine": str}
-  set-autoplay <path> <bool>      -> rewrite `[autoplay]`'s `enable`
-  set-engine <path> <name>        -> rewrite `[player]`'s `engine`
+  read <path>                       -> {"autoplay": bool, "engine": str, "icon": str}
+  set-autoplay <path> <bool>        -> rewrite `[autoplay]`'s `enable`
+  set-engine <path> <name>          -> rewrite `[player]`'s `engine`
+  set-notification-icon <path> <p>  -> rewrite `[main.notification]`'s `icon`
 """
 
 import json
@@ -81,7 +82,7 @@ def read_config(path):
     try:
         text = load_text(path)
     except OSError:
-        return {"autoplay": False, "engine": "", "ok": False}
+        return {"autoplay": False, "engine": "", "icon": "", "ok": False}
 
     lines = text.splitlines()
 
@@ -95,7 +96,12 @@ def read_config(path):
     if index is not None:
         engine = bare_value(lines[index].split("=", 1)[1])
 
-    return {"autoplay": autoplay, "engine": engine, "ok": True}
+    icon = ""
+    index = find_key(lines, "main.notification", "icon")
+    if index is not None:
+        icon = bare_value(lines[index].split("=", 1)[1])
+
+    return {"autoplay": autoplay, "engine": engine, "icon": icon, "ok": True}
 
 
 def write_keys(path, updates):
@@ -141,7 +147,7 @@ def write_keys(path, updates):
 
 def main(argv):
     if len(argv) < 3:
-        print(json.dumps({"ok": False, "error": "usage: config.py <read|set-autoplay|set-engine> <path> [value]"}))
+        print(json.dumps({"ok": False, "error": "usage: config.py <read|set-autoplay|set-engine|set-notification-icon> <path> [value]"}))
         return 2
 
     action = argv[1]
@@ -151,7 +157,7 @@ def main(argv):
         print(json.dumps(read_config(path), ensure_ascii=False))
         return 0
 
-    if action in ("set-autoplay", "set-engine"):
+    if action in ("set-autoplay", "set-engine", "set-notification-icon"):
         if len(argv) < 4:
             print(json.dumps({"ok": False, "error": "missing value"}))
             return 2
@@ -159,8 +165,13 @@ def main(argv):
         if action == "set-autoplay":
             literal = "true" if value.lower() in ("true", "1", "yes", "on") else "false"
             updates = [("autoplay", "enable", literal)]
-        else:
+        elif action == "set-engine":
             updates = [("player", "engine", '"' + value.replace('"', "") + '"')]
+        else:
+            # musicfox resolves a relative icon against its working directory,
+            # which a tmux-hosted player makes unpredictable, so callers pass an
+            # absolute path.
+            updates = [("main.notification", "icon", '"' + value.replace('"', "") + '"')]
         print(json.dumps(write_keys(path, updates), ensure_ascii=False))
         return 0
 

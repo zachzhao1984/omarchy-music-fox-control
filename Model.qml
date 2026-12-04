@@ -281,22 +281,16 @@ Item {
   // -------------------------------------------------------- play mode label
   //
   // musicfox writes the mode into its footer ("[顺序播放]"). LoopStatus cannot
-  // be trusted (it lies), so we scrape it. Cheap enough at this interval and
-  // only while the panel or bar actually shows it.
+  // be trusted (it lies), so we scrape it. The bar shows the single-loop state
+  // for its whole lifetime, so there is no "only while visible" window to gate
+  // this on: it polls whenever the player is running.
 
   property string playMode: ""
-  property bool readPlayMode: false
 
-  // 单曲循环 in musicfox's own vocabulary. Exposed so the panel can show a
-  // toggle whose state is read back from the player, not from a wish.
+  // 单曲循环 in musicfox's own vocabulary. Exposed so the bar and the panel can
+  // show a toggle whose state is read back from the player, not from a wish.
   readonly property string singleLoopMode: "单曲循环"
   readonly property bool singleLoop: playMode === singleLoopMode
-
-  // The poll timer's `running` follows this flag on its own; no manual
-  // restart() here. A restart() on a repeat:true timer interrupts the interval
-  // it was already on and can start it at a moment when the player is still
-  // undiscovered.
-  onReadPlayModeChanged: if (readPlayMode) sampleMode()
 
   // Drive the player to a specific mode.
   //
@@ -363,11 +357,11 @@ Item {
     id: modePoll
     interval: 1500
     // repeat, not one-shot: Player.targets is filled by an async tmux poll, so
-    // the player is briefly unavailable while the panel is already open. A
+    // the player is briefly unavailable while the UI already wants the mode. A
     // one-shot timer whose `running` binding is false at that moment never
-    // fires again, and the mode would stay blank until the panel was reopened.
+    // fires again, and the mode would stay blank until the player came back.
     repeat: true
-    running: root.running && root.readPlayMode
+    running: root.running
     onTriggered: root.sampleMode()
   }
 
@@ -531,12 +525,14 @@ Item {
     ignoreUnknownSignals: true
     function onInteractionTickChanged() {
       root.lastInteraction = root.player.interactionTick
-      if (root.readPlayMode) modePoll.restart()
+      modePoll.restart()
     }
     function onPlayersChanged() { root.refreshQueue() }
   }
 
-  onRunningChanged: if (running) refreshQueue()
+  // A player that just appeared answers its footer immediately, rather than
+  // after the first poll interval.
+  onRunningChanged: if (running) { refreshQueue(); sampleMode() }
 
   // ------------------------------------------------------------- artwork
   //

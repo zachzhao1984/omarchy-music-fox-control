@@ -81,8 +81,6 @@ Panel {
     id: state
     shell: root.shell
     player: playerController
-    // Only scrape the play-mode footer while the panel can show it.
-    readPlayMode: root.opened
   }
 
   // ------------------------------------------------------------ navigation
@@ -496,18 +494,24 @@ Panel {
                 // `selected` carries the on/off state; `bordered` is avoided
                 // because Button reserves border width in its implicit size,
                 // which would make this one a couple of pixels larger.
+                //
+                // The state has to be legible without hovering: the glyph
+                // itself switches (repeat-once vs repeat), the on state is
+                // painted in the accent, and the off state is muted. Sharing
+                // one glyph between the two states was invisible on a control
+                // this small.
                 Button {
                   id: loopButton
                   width: root.transportButtonSize
                   height: root.transportButtonSize
-                  iconText: "󰑘"
-                  // repeat-once has a taller/wider ink than the arrows, so it
-                  // is drawn one step smaller to match their optical weight.
-                  iconSize: Style.font.icon
+                  iconText: state.singleLoop ? "󰑘" : "󰑖"
+                  iconSize: Style.font.iconLarge
                   selected: state.singleLoop
-                  foreground: state.singleLoop ? Commons.Color.accent : root.themeBar.foreground
+                  foreground: state.singleLoop ? Commons.Color.accent : Commons.Color.muted
                   hasCursor: root.focusControl === "loop"
-                  tooltipText: state.singleLoop ? qsTr("Single loop: on") : qsTr("Single loop: off")
+                  tooltipText: state.singleLoop
+                    ? qsTr("Single loop: on — click to turn it off")
+                    : qsTr("Single loop: off — click for single loop")
                   onClicked: model.toggleSingleLoop()
                 }
               }

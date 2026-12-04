@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  The notification icon: a fox wearing headphones — the two ideas the plugin is
+  named after, fused instead of sitting side by side.
+
+  Drawn for 64 px and up, so it can afford eyes and air around the head. The
+  bar's mark (assets/musicfox-mark.svg) is the same creature at 22 px without
+  them: one drawing in two optical sizes, not one file at two sizes.
+
+  Painting order is the drawing. The band is an arc wider than a semicircle
+  so it rises well clear of the skull; shallower arcs hide behind the ears.
+  Its ends stop inside the cups, which are painted last. Ears and skull are separate paths —
+  combined, the ear overlap winds into a hole.
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" width="512" height="512">
+  <g transform="translate(12.8 12) scale(0.78)">
+    <path fill="none" stroke="#fff6ec" stroke-width="10" stroke-linecap="round"
+      d="M0 78 A60 60 0 1 1 116 78"/>
+    <path fill="#ff7a2f" d="M22 74 L26 24 Q27 14 36 21 L58 48 Z"/>
+    <path fill="#ff7a2f" d="M94 74 L90 24 Q89 14 80 21 L58 48 Z"/>
+    <path fill="#ff7a2f" d="M58 34 C86 34 106 54 106 78 C106 102 86 118 58 118
+      C30 118 10 102 10 78 C10 54 30 34 58 34 Z"/>
+    <ellipse cx="40" cy="70" rx="6" ry="7.5" fill="#33200f"/>
+    <ellipse cx="76" cy="70" rx="6" ry="7.5" fill="#33200f"/>
+    <path fill="#fff6ec" d="M58 84 C78 84 92 93 90 104 C87 112 73 118 58 118
+      C43 118 29 112 26 104 C24 93 38 84 58 84 Z"/>
+    <path fill="#33200f" d="M51 100 h14 l-7 8 Z"/>
+    <rect x="-2.5" y="70" width="17" height="30" rx="8.5" fill="#fff6ec"/>
+    <rect x="101.5" y="70" width="17" height="30" rx="8.5" fill="#fff6ec"/>
+  </g>
+</svg>

@@ -13,6 +13,11 @@ import qs.Ui
 WidgetButton {
   id: root
 
+  // Ink-size multiplier on the bar icon size. The arrows sit below the
+  // play glyph deliberately; a glyph that also carries a state (repeat-once)
+  // can be raised closer to full size so its numeral survives.
+  property real glyphScale: 0.7
+
   // The glyph still travels in `text`: WidgetButton sizes itself and decides
   // `hasVisualContent` from it, and the label is simply never shown.
   labelVisible: false
@@ -22,7 +27,7 @@ WidgetButton {
   // The play glyph beside these draws as a text run at Style.font.body, whose
   // ink is about 0.8 of the bar icon size. Keeping the arrows a touch below
   // that leaves no doubt which control is the subject.
-  readonly property real arrowSize: Math.max(1, Math.round(Style.bar.iconSize * 0.7))
+  readonly property real arrowSize: Math.max(1, Math.round(Style.bar.iconSize * root.glyphScale))
 
   // The play glyph is a text run, so WidgetButton centres it on its figures
   // rather than on its ink, and text lands about a pixel below the ink-centred

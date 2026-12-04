@@ -27,6 +27,9 @@ BarWidget {
   readonly property var model: panel ? panel.model : null
   readonly property bool active: model ? model.running && model.hasTrack : false
   readonly property bool playing: model ? model.isPlaying : false
+  // Read back from musicfox's footer, never from a click counter: the TUI owns
+  // the mode, so `p` pressed inside the terminal has to move this too.
+  readonly property bool singleLoop: model ? model.singleLoop : false
 
   // Lyrics on the bar are the reason this widget exists: musicfox delivers a
   // timed lyric for free, and a scrolling translation-aware line is far more
@@ -94,10 +97,20 @@ BarWidget {
   }
 
   readonly property string glyph: {
-    if (!model || !model.running) return "󰝛"
+    // With no player there is no transport state to spell out, so the slot
+    // carries the mark instead of a dead music note: headphones, the part of
+    // the plugin's identity that survives at bar size. Nerd Font has no fox, and
+    // a drawn one either lost its ears to the headphone band or lost the music
+    // entirely once everything was one colour.
+    if (identity) return "󰋋"
     if (model.stalled) return "󰒲"
     return playing ? "󰏤" : "󰐊"
   }
+
+  // Nothing is playing and there is nothing to control: the widget is the
+  // plugin's identity at that point, so it shows the mark rather than a
+  // transport glyph.
+  readonly property bool identity: !model || !model.running
 
   function injectPanel() {
     var target = panelLoader.item
@@ -158,11 +171,19 @@ BarWidget {
   // Row: the Row is laid out inside this item, so asking it for its
   // implicitWidth and feeding that into this item's width is a cycle. Qt
   // resolves such cycles by collapsing the layout, which put all three buttons
-  // at the same origin and made the bar's hit test useless.
+  // at the same origin and made the bar's hit test useless. Walking the
+  // children avoids that (their implicitWidth does not depend on the row) and
+  // keeps the numbers right as controls are added or hidden.
   readonly property real contentWidth: {
-    var w = prevButton.implicitWidth + playButton.implicitWidth + nextButton.implicitWidth
-    w += contentRow.spacing * 2
-    return w
+    var width = 0
+    var count = 0
+    for (var i = 0; i < contentRow.children.length; i++) {
+      var child = contentRow.children[i]
+      if (!child.visible) continue
+      width += child.implicitWidth > 0 ? child.implicitWidth : child.width
+      count += 1
+    }
+    return width + contentRow.spacing * Math.max(0, count - 1)
   }
   implicitWidth: root.active ? contentWidth + Style.space(12) : playButton.implicitWidth + Style.space(12)
   implicitHeight: root.barSize
@@ -228,7 +249,10 @@ BarWidget {
       labelVisible: true
       tooltipText: root.tooltipText
       fixedHeight: root.barSize
-      foreground: root.active && root.playing
+      // Full weight when there is either something playing or nothing to
+      // control at all: the idle mark is the widget's face, not a disabled
+      // transport button, and dimming it made it read as unavailable.
+      foreground: (root.identity || (root.active && root.playing))
         ? root.bar.barForeground
         : Qt.darker(root.bar.barForeground, 1.5)
 
@@ -267,6 +291,32 @@ BarWidget {
       pressable: canStep
       foreground: canStep ? root.bar.barForeground : Qt.darker(root.bar.barForeground, 1.9)
       onPressed: function(b) { if (b === Qt.LeftButton) root.model.next() }
+    }
+
+    // ---- single loop ------------------------------------------------------
+    // The mode lives in musicfox's footer, so this is an indicator as much as a
+    // button: the glyph switches between repeat and repeat-once, and the on
+    // state is the bar's active colour. Off is dimmed, but still bright enough
+    // to read as a control rather than a disabled arrow.
+    TransportButton {
+      id: loopButton
+      bar: root.bar
+      // Drawn a little larger than the step arrows: repeat-once is a glyph with
+      // a numeral inside it, and at arrow size that numeral disappears and the
+      // state stops being legible.
+      glyphScale: 0.85
+      text: root.singleLoop ? "󰑘" : "󰑖"
+      tooltipText: root.singleLoop
+        ? qsTr("Single loop: on — click to turn it off")
+        : qsTr("Single loop: off — click for single loop")
+      visible: root.active
+      foreground: root.singleLoop
+        ? root.bar.urgent
+        : Qt.darker(root.bar.barForeground, 1.5)
+      onPressed: function(b) {
+        if (b !== Qt.LeftButton) return
+        if (root.model) root.model.toggleSingleLoop()
+      }
     }
   }
 }
